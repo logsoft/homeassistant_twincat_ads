@@ -2,3 +2,4 @@
 # file, and mise loads it everywhere mise.toml is loaded. A tool listed in both keeps mise.toml's version; personal
 # overrides go in the gitignored mise.local.toml.
 [tools]
+gh = "2.105.0"
