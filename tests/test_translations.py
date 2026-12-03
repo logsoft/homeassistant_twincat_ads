@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.ha_integration_domain.const import DOMAIN
+from custom_components.twincat_ads.const import DOMAIN
 from homeassistant.const import (
     ATTR_ASSUMED_STATE,
     ATTR_ATTRIBUTION,

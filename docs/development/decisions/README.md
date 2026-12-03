@@ -7,7 +7,9 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-None yet.
+| Record                                                | Decision                                               | Rule                                                   |
+| ----------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| [20261203-own-ads-client](20261203-own-ads-client.md) | Write an own asyncio ADS client instead of using pyads | `.agents/instructions/twincat_ads.api.instructions.md` |
 
 ## History
 
