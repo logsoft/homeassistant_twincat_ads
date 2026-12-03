@@ -1,0 +1,23 @@
+{
+  "domain": "twincat_ads",
+  "name": "TwinCAT ADS",
+  "categories": [
+    "hubs_protocols.building_automation"
+  ],
+  "codeowners": [
+    "@logsoft"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "network"
+  ],
+  "documentation": "https://github.com/logsoft/homeassistant_twincat_ads",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/logsoft/homeassistant_twincat_ads/issues",
+  "loggers": [
+    "custom_components.twincat_ads.api"
+  ],
+  "requirements": [],
+  "version": "0.1.0"
+}

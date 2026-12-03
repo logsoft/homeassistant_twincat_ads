@@ -1,0 +1,180 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to a TwinCAT PLC",
+        "description": "The PLC must have a route to Home Assistant: in TwinCAT, add a static route with the local AMS NetId below and the IP address of Home Assistant. ADS itself has no password, so the route is the only access control.",
+        "data": {
+          "host": "Host",
+          "ams_net_id": "AMS NetId of the PLC",
+          "ams_port": "AMS port",
+          "local_net_id": "Local AMS NetId",
+          "port": "TCP port"
+        },
+        "data_description": {
+          "host": "IP address or host name of the PLC.",
+          "ams_net_id": "Shown in TwinCAT under System → Routes, for example 192.168.1.10.1.1.",
+          "ams_port": "851 for the first TwinCAT 3 PLC runtime, 801 for TwinCAT 2.",
+          "local_net_id": "The NetId Home Assistant uses. It must match the route on the PLC; usually the IP address of Home Assistant followed by .1.1.",
+          "port": "ADS over TCP uses 48898."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the PLC connection",
+        "description": "The AMS NetId of the PLC must stay the same; to connect a different PLC, add a new entry.",
+        "data": {
+          "host": "Host",
+          "ams_net_id": "AMS NetId of the PLC",
+          "ams_port": "AMS port",
+          "local_net_id": "Local AMS NetId",
+          "port": "TCP port"
+        },
+        "data_description": {
+          "host": "IP address or host name of the PLC.",
+          "ams_net_id": "Shown in TwinCAT under System → Routes.",
+          "ams_port": "851 for the first TwinCAT 3 PLC runtime, 801 for TwinCAT 2.",
+          "local_net_id": "The NetId Home Assistant uses. It must match the route on the PLC.",
+          "port": "ADS over TCP uses 48898."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the PLC. Check the host and that TCP port 48898 is open.",
+      "invalid_host": "The host is not a valid IP address or host name.",
+      "invalid_net_id": "An AMS NetId has six numbers from 0 to 255 separated by dots, for example 192.168.1.10.1.1.",
+      "no_route": "The PLC closed the connection or reported a missing route. Add a route for the local AMS NetId on the PLC.",
+      "port_not_found": "Nothing answers on this AMS port. Check that the PLC runtime is started.",
+      "same_net_id": "The local AMS NetId must differ from the NetId of the PLC.",
+      "unknown": "An unknown error occurred."
+    },
+    "abort": {
+      "already_configured": "This PLC is already configured.",
+      "reconfigure_successful": "The connection was updated.",
+      "wrong_plc": "This is a different PLC (other AMS NetId). Add it as a new entry instead."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PLC values",
+        "menu_options": {
+          "browse": "Browse the PLC",
+          "search": "Search for a variable",
+          "remove_value": "Remove values"
+        }
+      },
+      "browse": {
+        "title": "Browse {path}",
+        "description": "{count} values below this level. 📁 opens a struct, array or program, ⬆ goes back up. Values marked ✓ are already added — choose one to edit it, or any other value to add it. 🔒 marks values the PLC keeps read-only.",
+        "data": {
+          "node": "Variable"
+        }
+      },
+      "search": {
+        "title": "Find a PLC variable",
+        "description": "Search the symbols of the PLC by path or comment, for example `main temperature`. Leave empty to list the first ones. You can also type a full path such as `MAIN.stMotor.nSpeed`.",
+        "data": {
+          "search": "Search"
+        }
+      },
+      "pick": {
+        "title": "Choose a variable",
+        "description": "{count} matches (at most {limit} are shown — refine the search to narrow them down).",
+        "data": {
+          "path": "Variable"
+        }
+      },
+      "configure": {
+        "title": "Show {path}",
+        "description": "PLC type: {type}. A switch or number writes to the PLC; choose a sensor to keep the value read-only.",
+        "data": {
+          "name": "Name",
+          "platform": "Show as",
+          "cycle_ms": "Check for changes every",
+          "unit_of_measurement": "Unit",
+          "device_class": "Device class",
+          "state_class": "State class",
+          "scale": "Scale",
+          "offset": "Offset",
+          "min": "Minimum",
+          "max": "Maximum",
+          "step": "Step"
+        },
+        "data_description": {
+          "cycle_ms": "The PLC compares the value this often and sends it only when it changed.",
+          "scale": "Shown value = PLC value × scale + offset. Use 0.1 for a value stored in tenths.",
+          "offset": "Added after scaling.",
+          "min": "Required for a number: the lowest value Home Assistant may write.",
+          "max": "Required for a number: the highest value Home Assistant may write.",
+          "step": "Required for a number: the increment."
+        }
+      },
+      "remove_value": {
+        "title": "Remove values",
+        "description": "Their entities are removed as well.",
+        "data": {
+          "values": "Values"
+        }
+      }
+    },
+    "error": {
+      "already_added": "This variable is already added.",
+      "cannot_connect": "Cannot read the symbols from the PLC.",
+      "invalid_cycle": "The interval must be between 50 ms and one hour.",
+      "invalid_range": "A number needs a minimum lower than its maximum.",
+      "invalid_scale": "The scale must not be 0.",
+      "invalid_settings": "These settings do not fit together.",
+      "invalid_step": "A number needs a step greater than 0.",
+      "name_too_long": "The name is too long.",
+      "no_match": "No variable matches this search.",
+      "platform_not_supported": "This variable cannot be shown that way.",
+      "range_outside_type": "The minimum or maximum cannot be stored in this PLC type with this scale and offset."
+    },
+    "abort": {
+      "cannot_connect": "Cannot read the symbols from the PLC.",
+      "no_symbols": "The PLC lists no variables Home Assistant can show. Use the search to type a full path instead.",
+      "not_connected": "The PLC is not connected right now. Try again once it is reachable.",
+      "too_many_values": "The maximum number of values is reached.",
+      "unsupported_value": "This stored value can no longer be edited; remove it and add it again."
+    }
+  },
+  "selector": {
+    "platform": {
+      "options": {
+        "binary_sensor": "Binary sensor (read-only)",
+        "number": "Number (writes to the PLC)",
+        "sensor": "Sensor (read-only)",
+        "switch": "Switch (writes to the PLC)"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Cannot reach the PLC: {error}"
+    },
+    "connection_lost": {
+      "message": "The connection to the PLC was lost."
+    },
+    "invalid_value": {
+      "message": "{value} cannot be written to {name}."
+    },
+    "no_route": {
+      "message": "The PLC has no route for Home Assistant: {error}"
+    },
+    "not_writable": {
+      "message": "{name} is read-only."
+    },
+    "plc_not_running": {
+      "message": "The PLC is not running (state {state})."
+    },
+    "port_not_found": {
+      "message": "Nothing answers on the configured AMS port: {error}"
+    },
+    "value_unavailable": {
+      "message": "{name} is not available on the PLC right now."
+    },
+    "write_failed": {
+      "message": "Writing {value} to {name} failed: {error}"
+    }
+  }
+}

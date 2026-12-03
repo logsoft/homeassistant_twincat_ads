@@ -1,19 +1,62 @@
-"""Shared fixtures for the ha_integration_domain tests."""
+"""Shared fixtures for the twincat_ads tests."""
 
-from collections.abc import Generator
+import asyncio
+from collections.abc import AsyncGenerator, Callable, Generator
 import logging
+import time
 from typing import Any
-from unittest.mock import AsyncMock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.ha_integration_domain.const import DOMAIN
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from custom_components.twincat_ads.const import (
+    CONF_AMS_NET_ID,
+    CONF_AMS_PORT,
+    CONF_LOCAL_NET_ID,
+    CONF_MAX,
+    CONF_MIN,
+    CONF_PATH,
+    CONF_PLC_TYPE,
+    CONF_SCALE,
+    CONF_STEP,
+    DOMAIN,
+    OPT_VALUES,
+)
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PLATFORM, CONF_PORT, CONF_UNIT_OF_MEASUREMENT
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
-# The response the demo endpoint returns; the client turns it into the device payload.
-API_RESPONSE: dict[str, Any] = {"userId": 1, "id": 1, "title": "demo", "body": "demo"}
+from .api.fake_plc import PLC_NET_ID, FakePlc  # noqa: TID251 - A shared test helper, not production code.
+
+LOCAL_NET_ID = "127.0.0.1.1.1"
+
+VALUES: dict[str, dict[str, Any]] = {
+    "enable": {CONF_PATH: "MAIN.bEnable", CONF_PLC_TYPE: "BOOL", CONF_PLATFORM: "switch", CONF_NAME: "Enable"},
+    "running": {
+        CONF_PATH: "MAIN.stMotor.bRun",
+        CONF_PLC_TYPE: "BOOL",
+        CONF_PLATFORM: "binary_sensor",
+        CONF_NAME: "Motor running",
+    },
+    "temperature": {
+        CONF_PATH: "MAIN.fTemperature",
+        CONF_PLC_TYPE: "REAL",
+        CONF_PLATFORM: "sensor",
+        CONF_NAME: "Temperature",
+        CONF_UNIT_OF_MEASUREMENT: "°C",
+    },
+    "speed": {
+        CONF_PATH: "MAIN.stMotor.nSpeed",
+        CONF_PLC_TYPE: "INT",
+        CONF_PLATFORM: "number",
+        CONF_NAME: "Speed",
+        CONF_SCALE: 0.1,
+        CONF_MIN: 0,
+        CONF_MAX: 300,
+        CONF_STEP: 0.1,
+    },
+    "message": {CONF_PATH: "MAIN.sMessage", CONF_PLC_TYPE: "STRING(80)", CONF_PLATFORM: "sensor", CONF_NAME: "Message"},
+}
 
 
 @pytest.fixture(autouse=True)
@@ -31,36 +74,45 @@ def fail_on_deprecation_report(caplog: pytest.LogCaptureFixture) -> Generator[No
 
 
 @pytest.fixture
-def mock_api() -> Generator[AsyncMock]:
-    """Replace the client's HTTP layer, keeping its payload logic under test."""
-    with patch(
-        "custom_components.ha_integration_domain.api.client.IntegrationBlueprintApiClient._api_wrapper",
-        new_callable=AsyncMock,
-        return_value=API_RESPONSE,
-    ) as api_wrapper:
-        yield api_wrapper
+async def mock_api(socket_enabled: None) -> AsyncGenerator[FakePlc]:
+    """Run a fake PLC on a free local port; it is the data source the integration talks to."""
+    plc = FakePlc()
+    await plc.start()
+    yield plc
+    await plc.stop()
+
+
+def entry_data(plc: FakePlc) -> dict[str, Any]:
+    """Return config entry data that points at `plc`."""
+    return {
+        CONF_HOST: "127.0.0.1",
+        CONF_PORT: plc.port,
+        CONF_AMS_NET_ID: str(plc.net_id),
+        CONF_AMS_PORT: plc.ams_port,
+        CONF_LOCAL_NET_ID: LOCAL_NET_ID,
+    }
 
 
 @pytest.fixture
-def config_entry(request: pytest.FixtureRequest) -> MockConfigEntry:
-    """Return a config entry for this integration; parametrize it indirectly to set its options."""
+def config_entry(request: pytest.FixtureRequest, mock_api: FakePlc) -> MockConfigEntry:
+    """Return a config entry for the fake PLC; parametrize it indirectly to replace its values."""
     return MockConfigEntry(
         domain=DOMAIN,
-        title="demo",
-        unique_id="demo",
-        data={CONF_USERNAME: "demo", CONF_PASSWORD: "secret"},
-        options=getattr(request, "param", {}),
+        title=f"Plc30 App {PLC_NET_ID}",
+        unique_id=str(PLC_NET_ID),
+        data=entry_data(mock_api),
+        options={OPT_VALUES: getattr(request, "param", VALUES)},
     )
 
 
 @pytest.fixture
 async def init_integration(
     hass: HomeAssistant,
-    mock_api: AsyncMock,
+    mock_api: FakePlc,
     config_entry: MockConfigEntry,
-) -> MockConfigEntry:
+) -> AsyncGenerator[MockConfigEntry]:
     """
-    Set up the integration from a config entry.
+    Set up the integration from a config entry and unload it afterwards.
 
     Returns:
         The config entry, now loaded.
@@ -69,4 +121,36 @@ async def init_integration(
     config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
-    return config_entry
+    yield config_entry
+    await hass.config_entries.async_unload(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+
+def entity_id(hass: HomeAssistant, platform: str, value_id: str) -> str:
+    """Look the entity of a value up by its unique ID."""
+    found = er.async_get(hass).async_get_entity_id(platform, DOMAIN, f"{PLC_NET_ID}_{value_id}")
+    assert found is not None
+    return found
+
+
+def state(hass: HomeAssistant, platform: str, value_id: str) -> str:
+    """Return the state of a value's entity."""
+    current = hass.states.get(entity_id(hass, platform, value_id))
+    assert current is not None
+    return current.state
+
+
+async def settle(hass: HomeAssistant, until: Callable[[], bool] | None = None) -> None:
+    """
+    Let localhost I/O and the background tasks it starts run, until `until` holds or about a second passed.
+
+    Reader and reconnect tasks are not tracked by async_block_till_done, and the frozen clock of `freezer` stops
+    asyncio.sleep, so this steps the loop with short real pauses instead.
+    """
+    for _ in range(500):
+        await asyncio.sleep(0)
+        time.sleep(0.002)  # noqa: ASYNC251 - Gives the kernel time to deliver localhost data.
+        await hass.async_block_till_done()
+        if until is not None and until():
+            return
+    assert until is None, "condition not reached"
