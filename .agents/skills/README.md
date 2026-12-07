@@ -16,7 +16,6 @@ any of it in your own repository, see [`../README.md`](../README.md). This file 
 | [`blueprint-release`](blueprint-release/SKILL.md)           | cutting a release, commit messages, changelog, release notes               |
 | [`blueprint-tooling`](blueprint-tooling/SKILL.md)           | validation scripts, hook scripts, dependencies, template sync              |
 | [`blueprint-update`](blueprint-update/SKILL.md)             | carrying over blueprint changes the template sync cannot deliver           |
-| [`blueprint-scaffold`](blueprint-scaffold/SKILL.md)         | turning the fresh template into an integration for one real device         |
 | [`blueprint-import`](blueprint-import/SKILL.md)             | migrating an existing custom integration into this repository              |
 
 `blueprint-scaffold` and `blueprint-import` are one-time skills: each ends with a step that removes itself once its
